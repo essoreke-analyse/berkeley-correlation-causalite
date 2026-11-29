@@ -1,25 +1,40 @@
-Corrélation ≠ Causalité : le paradoxe de Berkeley (1973)
+Corrélation ≠ Causalité. Le paradoxe de Simpson : le cas de Berkeley
+(1973)
 ================
 Essoréké KIHEOU
 
-- [1. Les données](#1-les-données)
-- [2. La vue globale : ce que dit le chiffre
-  agrégé](#2-la-vue-globale--ce-que-dit-le-chiffre-agrégé)
-- [3. Le zoom par département](#3-le-zoom-par-département)
-- [4. L’explication : où chacun a
-  postulé](#4-lexplication--où-chacun-a-postulé)
-- [5. Les modèles](#5-les-modèles)
-  - [Régression logistique](#régression-logistique)
-  - [Test de Cochran-Mantel-Haenszel](#test-de-cochran-mantel-haenszel)
-- [6. Le schéma causal, et ce qu’on peut vraiment
-  conclure](#6-le-schéma-causal-et-ce-quon-peut-vraiment-conclure)
-- [7. La leçon pour l’entreprise](#7-la-leçon-pour-lentreprise)
+- [Préparation](#préparation)
+  - [1. Les données](#1-les-données)
+- [Étape 1 : la corrélation](#étape-1--la-corrélation)
+  - [2. Le constat global](#2-le-constat-global)
+- [Étape 2 : la question causale](#étape-2--la-question-causale)
+  - [3. Le zoom par département](#3-le-zoom-par-département)
+  - [4. L’explication : où chacun a
+    postulé](#4-lexplication--où-chacun-a-postulé)
+  - [5. Les modèles](#5-les-modèles)
+  - [6. Le schéma causal, et ce qu’on peut vraiment
+    conclure](#6-le-schéma-causal-et-ce-quon-peut-vraiment-conclure)
+- [Conclusion](#conclusion)
+  - [7. La leçon pour l’entreprise](#7-la-leçon-pour-lentreprise)
 
 **Question :** les admissions à l’école doctorale de l’université de
 Berkeley en 1973 montrent-elles une discrimination envers les femmes ?
 
 **Message clé :** un chiffre global peut raconter l’inverse de la
 réalité. Avant de conclure, il faut regarder par où passe l’effet.
+
+**Le paradoxe de Simpson** (décrit par le statisticien Edward Simpson en
+1951) : une tendance observée dans chaque groupe peut s’inverser quand
+on regroupe les données. Les admissions à Berkeley en 1973 en sont
+l’exemple le plus célèbre.
+
+**Démarche en deux étapes :**
+
+1.  **La corrélation** : constater que deux choses vont ensemble (ici,
+    le sexe et l’admission).
+2.  **La question causale** : se demander si l’une provoque l’autre
+    (ici, le jury refuse-t-il les candidates *parce que* ce sont des
+    femmes ?).
 
 **Source :** Bickel, P. J., Hammel, E. A. et O’Connell, J. W. (1975).
 *Sex bias in graduate admissions: Data from Berkeley.* Science, 187,
@@ -50,6 +65,8 @@ theme_berkeley <- function(base = 16) {
           legend.position = "top", legend.title = element_blank())
 }
 ```
+
+# Préparation
 
 ## 1. Les données
 
@@ -89,7 +106,12 @@ sum(df$candidats)
 
     ## [1] 4526
 
-## 2. La vue globale : ce que dit le chiffre agrégé
+# Étape 1 : la corrélation
+
+On constate un lien entre deux variables. À ce stade, on sait **que** le
+sexe et l’admission sont liés, pas **pourquoi**.
+
+## 2. Le constat global
 
 ``` r
 global <- df |>
@@ -123,6 +145,12 @@ discrimination.
 
 Mais ce test mesure une **association**, pas une **cause**. Regardons
 plus finement.
+
+# Étape 2 : la question causale
+
+Si le jury refusait les candidates parce que ce sont des femmes, l’écart
+devrait se voir **à situation égale**, c’est-à-dire à l’intérieur de
+chaque département. C’est ce que l’on vérifie maintenant.
 
 ## 3. Le zoom par département
 
@@ -224,7 +252,7 @@ par la décision d’admission elle-même.
 
 ## 5. Les modèles
 
-### Régression logistique
+#### Régression logistique
 
 On compare l’effet du sexe **sans** et **avec** le département.
 
@@ -248,7 +276,7 @@ rbind(resume(m1, "Sans département"), resume(m2, "Avec département"))
     ## sexeFemmes  Sans département             0.54   0.48    0.62  1.3e-21
     ## sexeFemmes1 Avec département             1.11   0.94    1.29  2.2e-01
 
-### Test de Cochran-Mantel-Haenszel
+#### Test de Cochran-Mantel-Haenszel
 
 Ce test vérifie s’il existe un lien entre le sexe et l’admission **à
 l’intérieur** de chaque département.
@@ -276,9 +304,58 @@ mantelhaen.test(UCBAdmissions)
 - À département égal, l’effet disparaît : le rapport de cotes est proche
   de 1 et n’est pas significatif.
 
-Remarque : le département A se distingue des autres (les femmes y sont
-beaucoup plus admises), ce qui limite l’idée d’un effet identique
-partout. Le résultat principal reste le même.
+Remarque sur le sens des rapports de cotes : la régression compare les
+**femmes aux hommes** (≈ 1,11), alors que `mantelhaen.test` suit l’ordre
+du tableau `UCBAdmissions` et compare les **hommes aux femmes** (≈
+0,90). Ces deux valeurs sont l’inverse l’une de l’autre (1 / 1,11 ≈
+0,90) : les deux méthodes disent la même chose.
+
+#### L’effet est-il le même dans tous les départements ?
+
+Les tests précédents supposent un rapport de cotes commun à tous les
+départements. On le vérifie en ajoutant une interaction
+`sexe × département` (une alternative au test de Breslow-Day).
+
+``` r
+m3 <- glm(cbind(admis, refuses) ~ sexe * departement, family = binomial, data = df_glm)
+anova(m2, m3, test = "Chisq")
+```
+
+    ## Analysis of Deviance Table
+    ## 
+    ## Model 1: cbind(admis, refuses) ~ sexe + departement
+    ## Model 2: cbind(admis, refuses) ~ sexe * departement
+    ##   Resid. Df Resid. Dev Df Deviance Pr(>Chi)   
+    ## 1         5     20.204                        
+    ## 2         0      0.000  5   20.204 0.001144 **
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+``` r
+# Rapport de cotes femmes / hommes dans chaque département
+df |>
+  group_by(departement) |>
+  summarise(rapport_de_cotes = (admis[sexe == "Femmes"] / refuses[sexe == "Femmes"]) /
+                               (admis[sexe == "Hommes"] / refuses[sexe == "Hommes"])) |>
+  mutate(rapport_de_cotes = round(rapport_de_cotes, 2))
+```
+
+    ## # A tibble: 6 × 2
+    ##   departement rapport_de_cotes
+    ##   <fct>                  <dbl>
+    ## 1 A                       2.86
+    ## 2 B                       1.25
+    ## 3 C                       0.88
+    ## 4 D                       1.09
+    ## 5 E                       0.82
+    ## 6 F                       1.21
+
+L’interaction est significative : l’effet du sexe n’est pas le même
+partout. Cela vient surtout du département A, où les femmes ont environ
+2,9 fois plus de chances d’être admises que les hommes. Dans les cinq
+autres départements, les rapports de cotes restent proches de 1. Le
+message principal ne change pas : rien n’indique un désavantage des
+femmes à département égal.
 
 ## 6. Le schéma causal, et ce qu’on peut vraiment conclure
 
@@ -303,6 +380,8 @@ deux, comme la chaleur dans l’exemple des glaces et des noyades.
 - qu’il n’existe aucune discrimination : d’autres facteurs non observés
   (comme le profil des candidats) pourraient jouer, et ils ne figurent
   pas dans ces données.
+
+# Conclusion
 
 ## 7. La leçon pour l’entreprise
 

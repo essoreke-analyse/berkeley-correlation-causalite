@@ -24,4 +24,6 @@ C'est le **paradoxe de Simpson** : une tendance observée dans chaque groupe peu
 
 ![Taux d'admission global et par département](linkedin_1_global_vs_departements.png)
 
+![Part de femmes et sélectivité des départements](linkedin_2_selectivite.png)
+
 *Auteure : Essoréké KIHEOU*
